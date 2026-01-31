@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gülen Yüz Tycoon - Mavi Mod</title>
+    <style>
+        body {
+            margin: 0;
+            background: #2196F3; /* Tamamen mavi arka plan */
+            color: #333;
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Oyun Sahnesi */
+        #game-view {
+            flex: 3;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-around;
+        }
+
+        /* Sayaç Kutusu */
+        .status-box {
+            background: white;
+            padding: 20px 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            text-align: center;
+            border: 3px solid #ffd700;
+        }
+
+        #balance { 
+            font-size: 48px; 
+            color: #2e7d32; 
+            font-weight: bold;
+            margin: 0;
+        }
+
+        #jump-count {
+            font-size: 22px;
+            color: #1565c0;
+            font-weight: bold;
+            border-top: 2px solid #f0f0f0;
+            margin-top: 10px;
+            padding-top: 10px;
+        }
+
+        #income-info { 
+            font-size: 16px; 
+            color: #666;
+            margin-top: 5px;
+        }
+
+        /* Zıplayan Gülen Yüz */
+        #smiley {
+            font-size: 160px;
+            cursor: pointer;
+            user-select: none;
+            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.2));
+            transition: transform 0.1s;
+        }
+
+        @keyframes jumpAnim {
+            0% { transform: translateY(0) scale(1.1, 0.9); }
+            50% { transform: translateY(-300px) scale(0.9, 1.1); }
+            100% { transform: translateY(0) scale(1, 1); }
+        }
+
+        .jumping {
+            animation: jumpAnim var(--speed) ease-out;
+        }
+
+        /* Mağaza */
+        #shop {
+            flex: 1.2;
+            background: #fdfdfd;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            overflow-y: auto;
+            border-left: 4px solid #ffd700;
+        }
+
+        .shop-title {
+            font-size: 28px;
+            color: #1565c0;
+            text-align: center;
+            margin: 0 0 10px 0;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        .upgrade-card {
+            background: white;
+            padding: 15px;
+            border: 2px solid #eee;
+            border-radius: 12px;
+            transition: 0.3s;
+        }
+
+        .upgrade-card:hover { border-color: #2196F3; }
+
+        .upgrade-card h3 { margin: 0; font-size: 18px; color: #333; }
+        .upgrade-card p { font-size: 13px; color: #777; margin: 8px 0; }
+
+        .price-tag { color: #d32f2f; font-weight: bold; }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            font-size: 15px;
+            cursor: pointer;
+            border-radius: 8px;
+            border: none;
+            background: #eee;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        .buy-btn { background: #ffd700; color: #000; }
+        .buy-btn:hover:not(:disabled) { background: #ffc107; }
+        .buy-btn:disabled { background: #ddd; color: #999; cursor: not-allowed; }
+
+        #jump-trigger {
+            width: 240px;
+            height: 60px;
+            background: #4caf50;
+            color: white;
+            font-size: 22px;
+            box-shadow: 0 6px #2e7d32;
+        }
+
+        #jump-trigger:active { transform: translateY(3px); box-shadow: 0 3px #2e7d32; }
+
+        .special { background: #9c27b0 !important; color: white !important; }
+        .auto { background: #ff5722 !important; color: white !important; }
+    </style>
+</head>
+<body>
+
+    <div id="game-view">
+        <div class="status-box">
+            <div id="balance">0 TL</div>
+            <div id="jump-count">Zıplama: 0</div>
+            <div id="income-info">Her Zıplama: +25 TL</div>
+        </div>
+
+        <div id="smiley">😊</div>
+
+        <button id="jump-trigger">ZIPLAT!</button>
+    </div>
+
+    <div id="shop">
+        <h2 class="shop-title">Mağaza</h2>
+        
+        <div class="upgrade-card">
+            <h3>⚡ Hızlandırıcı</h3>
+            <p>Hız artar, zıplama geliri +50 TL artar.</p>
+            <p>Maliyet: <span id="u-cost" class="price-tag">100</span> TL</p>
+            <button id="buy-u" class="buy-btn">SATIN AL</button>
+        </div>
+
+        <div class="upgrade-card">
+            <h3>🚀 IŞIK HIZI MODU</h3>
+            <p>Maksimum hız ve zıplama başı +50,000 TL!</p>
+            <p>Maliyet: 1,000,000 TL</p>
+            <button id="buy-light" class="buy-btn special">SATIN AL</button>
+        </div>
+
+        <div class="upgrade-card">
+            <h3>🤖 OTO-ZIPLATICI</h3>
+            <p>Sen yorulma, sistem her saniye otomatik zıplatsın!</p>
+            <p>Maliyet: 10,000,000 TL</p>
+            <button id="buy-auto" class="buy-btn auto">SATIN AL</button>
+        </div>
+    </div>
+
+    <script>
+        let money = 0;
+        let totalJumps = 0;
+        let income = 25;
+        let speed = 0.8; 
+        let cost = 100;
+        let jumping = false;
+        let autoActive = false;
+
+        // Tık Sesi
+        const tick = new Audio('https://www.soundjay.com/buttons/button-3.mp3');
+
+        const smiley = document.getElementById('smiley');
+        const jumpBtn = document.getElementById('jump-trigger');
+        const balanceTxt = document.getElementById('balance');
+        const countTxt = document.getElementById('jump-count');
+        const incomeTxt = document.getElementById('income-info');
+        
+        function updateUI() {
+            balanceTxt.innerText = Math.floor(money).toLocaleString() + " TL";
+            countTxt.innerText = "Zıplama: " + totalJumps.toLocaleString();
+            incomeTxt.innerText = "Her Zıplama: +" + income.toLocaleString() + " TL";
+            document.getElementById('u-cost').innerText = cost.toLocaleString();
+            
+            document.getElementById('buy-u').disabled = money < cost;
+            document.getElementById('buy-light').disabled = money < 1000000;
+            document.getElementById('buy-auto').disabled = money < 10000000 || autoActive;
+        }
+
+        function doJump() {
+            if (jumping && speed > 0.2) return;
+
+            tick.currentTime = 0;
+            tick.play();
+
+            jumping = true;
+            totalJumps++;
+            smiley.style.setProperty('--speed', speed + 's');
+            smiley.classList.add('jumping');
+
+            money += income;
+            updateUI();
+
+            setTimeout(() => {
+                smiley.classList.remove('jumping');
+                jumping = false;
+            }, speed * 1000);
+        }
+
+        // Geliştirme Butonları
+        document.getElementById('buy-u').onclick = () => {
+            if (money >= cost) {
+                money -= cost;
+                speed = Math.max(0.2, speed * 0.85); 
+                income += 50; 
+                cost = Math.floor(cost * 1.9); 
+                updateUI();
+            }
+        };
+
+        document.getElementById('buy-light').onclick = () => {
+            if (money >= 1000000) {
+                money -= 1000000;
+                speed = 0.1; 
+                income += 50000; 
+                updateUI();
+            }
+        };
+
+        document.getElementById('buy-auto').onclick = () => {
+            if (money >= 10000000 && !autoActive) {
+                money -= 10000000;
+                autoActive = true;
+                updateUI();
+                setInterval(doJump, 1000);
+            }
+        };
+
+        jumpBtn.onclick = doJump;
+        smiley.onclick = doJump;
+        window.onkeydown = (e) => { if(e.code === "Space") doJump(); };
+
+        updateUI();
+    </script>
+</body>
+</html>
